@@ -1,0 +1,464 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\qedsym}{\hfill$\blacksquare$}
+\newenvironment{proofx}{\noindent\textit{Proof:} }{\qedsym}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\hyphenation{Takagi Sugeno Karnik Mendel Mondrian conformal}
+
+\begin{document}
+
+\title{Risk Controlled Interval Type 2 Fuzzy Prognostics for Turbofan Engine Maintenance}
+
+\author{G.~Arul~Dalton,~\IEEEmembership{Member,~IEEE,}
+        and~A.~Ramachandran%
+\thanks{G. Arul Dalton is with the Department of Computer Science and Engineering, Saveetha Engineering College, Chennai 602105, Tamil Nadu, India (e-mail: aruldalton@saveetha.ac.in; ORCID 0000-0002-5981-7176). Corresponding author: G. Arul Dalton.}%
+\thanks{A. Ramachandran is with the Department of Artificial Intelligence and Data Science, Saveetha Engineering College, Chennai 602105, Tamil Nadu, India (e-mail: ramachandrana@saveetha.ac.in).}%
+\thanks{Code, data splits and per run results: \url{https://github.com/iitrky/confit}.}}
+
+\markboth{IEEE Transactions on Fuzzy Systems}%
+{Dalton and Ramachandran: Risk Controlled Interval Type 2 Fuzzy Prognostics}
+
+\maketitle
+
+\begin{abstract}
+Planning the removal of an aircraft engine needs more than an accurate estimate of its remaining useful life: the planner must know how often a removal rule built on it lets an engine fail, and why the estimate is uncertain. Existing conformal prognostics calibrates single time windows, which does not control the failure rate of a maintenance rule. This paper proposes a risk controlled interval type 2 fuzzy network. A Takagi Sugeno rule base with Gaussian antecedents of uncertain width is trained through exact, differentiable Karnik Mendel type reduction, so that the width of its footprint of uncertainty follows the prediction error. This learned width then shapes three calibration layers: conformal intervals with a coverage guarantee in each linguistic health state, an engine balanced calibration for truncated test trajectories, and an engine level calibration of a lead time maintenance rule whose expected failure rate is proven to lie just below a chosen target. On the four subsets of the NASA turbofan degradation benchmark, over five seeds, five baselines and five ablations, the method reached the nominal ninety percent coverage on validation windows (0.90 to 0.93), produced the narrowest calibrated intervals (34.2 against 38.6 to 45.9 cycles) and the best interval score, and kept every health state close to nominal. Engine level calibration met failure targets from five to twenty percent for every model tested, whereas window level bounds either exceeded the target or wasted up to 3.4 times more useful life. Every interval is traced to readable rules.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Interval type 2 fuzzy systems, conformal prediction, predictive maintenance, remaining useful life.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{P}{rognostics} and health management estimates how long an asset can run before it fails, so that maintenance is neither too late nor too early \cite{lei2018,zio2022,fink2020}. For aircraft engines the estimate feeds a decision: when to remove the engine and send it to the shop \cite{nguyen2019,depater2022,mitici2023}. A late removal risks an unscheduled failure and an early one wastes useful life, which is why recent maintenance studies call for probabilistic remaining useful life (RUL) prognostics \cite{lee2023,mitici2023}.
+
+Deep convolutional \cite{li2018,lih2020}, recurrent \cite{zheng2017,chen2019} and attention based \cite{mo2021,zhang2022} networks reach low errors on the NASA Commercial Modular Aero Propulsion System Simulation (C-MAPSS) benchmark \cite{saxena2008,cmapss}. Their uncertainty, obtained from deep ensembles \cite{lakshmi2017}, Monte Carlo (MC) dropout \cite{gal2016}, mean variance networks \cite{nix1994}, quantile regression \cite{koenker1978}, Gaussian processes \cite{biggio2021} or Bayesian layers \cite{lin2022,wang2025}, is calibrated only if the model is correct \cite{abdar2021}, and its source is hidden in the weights, whereas engineers prefer models they can inspect for high stakes decisions \cite{rudin2019}.
+
+Split conformal prediction gives intervals with finite sample coverage under exchangeability \cite{vovk2005,papadopoulos2002,lei2018cp,angelopoulos2023}, and has been applied to RUL regressors \cite{javanmardi2023,xu2024}, censored models \cite{noot2025}, bearings \cite{wang2026} and asymmetric risk \cite{robinson2026}. Two problems remain. These methods calibrate single windows of a black box predictor, so the interval does not say where the uncertainty comes from; and, because the windows of one engine are strongly correlated while a maintenance decision depends on the whole trajectory, a valid window level interval does not control how often a rule built on it misses a failure.
+
+Interval type 2 (IT2) fuzzy systems address the first problem. A Takagi Sugeno (TS) rule base \cite{takagi1985,jang1993} predicts through readable rules over linguistic variables \cite{zadeh1965,zadeh1975}; in an IT2 system the band between the lower and upper membership functions, the footprint of uncertainty (FOU), models uncertainty about the rules themselves \cite{liang2000,mendel2006,mendel2017}, and Karnik Mendel (KM) type reduction maps it to an output interval \cite{karnik2001,wu2009}. Recent work trains IT2 systems for prediction intervals \cite{beke2023,koklu2024,koklu2025}, calibrates type 2 systems after training to a desired coverage \cite{guven2025}, and explains uncertainty through the FOU \cite{khaled2026}. In all of them, coverage is reached empirically, without a finite sample guarantee, and no link to a maintenance decision is made.
+
+This paper closes both gaps with CONFIT, a risk controlled IT2 fuzzy network whose learned FOU shapes every uncertainty statement, each calibrated at the level at which it is used: windows for RUL intervals and whole engines for maintenance decisions. The contributions are:
+The two main contributions are:
+\begin{enumerate}
+\item \textit{FOU normalised conformal intervals.} An IT2 TS network with exact, differentiable KM type reduction learns an FOU width that follows the error, and this width is used as the scale of a conformal score, giving intervals with a finite sample coverage guarantee in each linguistic health state (Theorem~\ref{thm:state}). Type 1 TS with split conformal prediction is a special case (Proposition~\ref{prop:t1}). Ablations show that the FOU normalisation is what makes the calibrated intervals narrow.
+\item \textit{FOU shaped engine level risk control.} A decision score per engine, the smallest FOU multiplier at which the rule acts before the lead time, is calibrated across engines. The expected failure rate of the rule lies between $\delta - 1/(n_E+1)$ and $\delta$ for a target $\delta$ and $n_E$ calibration engines (Theorem~\ref{thm:crc}).
+\end{enumerate}
+Three further elements are design choices that support conditional validity rather than contributions in their own right: calibration per linguistic state (CRITICAL, DEGRADING, HEALTHY), which raises the worst state coverage but not the mean interval score; the likelihood term in training, whose effect is small; and an engine balanced weighting, exact for uniformly random truncation (Proposition~\ref{prop:eb}), which corrects the dominance of long lived engines in the calibration set. All claims are tested on the four C-MAPSS subsets with five seeds, five baselines, five ablations, paired tests with Holm correction, 1\,500 engine splits per subset for the risk analysis and a truncation sensitivity test \cite{code}.
+
+\section{Related Work}
+\textit{RUL prediction.} Reviews describe the shift from physics based to data driven prognostics \cite{lei2018,zio2022} and the open problems of deep learning in this field \cite{fink2020}. On C-MAPSS, convolutional \cite{babu2016,li2018,lih2020}, recurrent \cite{zheng2017,chen2019}, semi supervised \cite{ellefsen2019} and transformer models \cite{mo2021,zhang2022} dominate, and evolutionary neural models remain competitive \cite{sasmazturk2026}; bio inspired networks also predict the state of health and RUL of electric vehicle batteries \cite{anitha2027}. Real flight data confirm that the operating regime strongly affects the error \cite{arias2021}. Adaptive fuzzy neural networks have been used for robot navigation \cite{praveen2026}, and fuzzy rule based models for machining sustainability \cite{veeramani2024} and, combined with recurrent networks, for defect identification \cite{gudivaka2026}, with point outputs only.
+
+\textit{Uncertainty and maintenance.} Deep Gaussian processes \cite{biggio2021}, Bayesian networks with recalibration \cite{lin2022} and robust Bayesian schemes for faulty sensors \cite{wang2025} give probabilistic RUL. Maintenance studies use such outputs for dynamic maintenance and spare ordering \cite{nguyen2019}, alarm based engine removals \cite{depater2022}, reinforcement learning \cite{lee2023} and multi component engines \cite{mitici2023}, while streaming sensor data support rotor fault detection \cite{kavitha2022} and predictive maintenance systems \cite{tenali2026}. All of them assume, rather than guarantee, calibration.
+
+\textit{Conformal prediction.} Normalised scores \cite{papadopoulos2002,lei2018cp} and conformalized quantile regression (CQR) \cite{romano2019} make intervals adaptive; Mondrian calibration gives coverage per category \cite{vovk2005,bostrom2020}, with limits analysed in \cite{vovk2013}; weighting handles covariate shift \cite{tibshirani2019} and non exchangeability \cite{barber2023}, and adaptive inference tracks shift online \cite{gibbs2021}. Risk controlling prediction sets \cite{bates2021} and conformal risk control \cite{angelopoulos2024} extend guarantees from coverage to monotone losses. RUL applications \cite{javanmardi2023,xu2024,noot2025,wang2026,robinson2026} calibrate windows; none controls the failure rate of a maintenance rule.
+
+\textit{IT2 fuzzy systems for uncertainty.} Beyond the KM algorithm \cite{karnik2001,wu2009} and closed form reductions \cite{nie2008}, self evolving IT2 fuzzy neural networks \cite{juang2008}, composite learning for accuracy and intervals \cite{beke2023}, learnable reductions \cite{koklu2024} and a comparison of uncertainty learning strategies \cite{koklu2025} have been proposed. A blueprint method calibrates general type 2 intervals to any target coverage after training \cite{guven2025}, an IT2 neuro fuzzy model explains uncertainty at feature, rule and instance level \cite{khaled2026}, and type 2 regression systems serve interpretable regression \cite{wiktorowicz2023}. Table~\ref{tab:pos} places CONFIT among the closest works.
+
+\begin{table}[!t]
+\caption{Position of CONFIT. G1 interval, G2 finite sample guarantee, G3 per state guarantee, G4 truncation shift, G5 rule level explanation, G6 guarantee on maintenance failures ($\checkmark$ yes, ($\checkmark$) partly, -- no)}
+\label{tab:pos}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Work & G1 & G2 & G3 & G4 & G5 & G6\\
+\midrule
+Ensemble, MC dropout \cite{lakshmi2017,gal2016} & $\checkmark$ & -- & -- & -- & -- & --\\
+Bayesian RUL \cite{lin2022,wang2025} & $\checkmark$ & -- & -- & -- & -- & --\\
+Conformal RUL \cite{javanmardi2023,xu2024,robinson2026} & $\checkmark$ & $\checkmark$ & -- & ($\checkmark$) & -- & --\\
+IT2 intervals \cite{beke2023,koklu2025,guven2025} & $\checkmark$ & -- & -- & -- & $\checkmark$ & --\\
+FOU explanation \cite{khaled2026} & $\checkmark$ & -- & -- & -- & $\checkmark$ & --\\
+RUL maintenance \cite{depater2022,mitici2023} & $\checkmark$ & -- & -- & -- & -- & --\\
+CONFIT (this paper) & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Problem Formulation}
+\subsection{System Model}
+A fleet of $J$ engines reports $S$ sensor readings and three operating settings per cycle. The digital twin keeps the last $T$ cycles as a window $x\in\mathbb{R}^{T\times S}$ ending at cycle age $a$. With failure cycle $t_{\mathrm{f}}$, the target is the capped RUL
+\begin{equation}
+y=\min(t_{\mathrm{f}}-a,\;Y_{\max}). \label{eq:rul}
+\end{equation}
+Fig.~\ref{fig:arch} shows the three layers of the system. Layer 1 maps the stream to features $\varphi(x)$, Layer 2 is an IT2 fuzzy network that returns a point RUL $\hat{y}(x)$ and an FOU width $u(x)$, and Layer 3 calibrates intervals on held out windows and the maintenance rule on held out engines. Model parameters are frozen before calibration, and no engine appears in two of the training, validation and calibration sets.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth]{figs/Fig1_architecture.png}
+\caption{System model of CONFIT. Solid arrows show the run time path; the dashed arrow shows the one off calibration on held out engines.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Objectives}
+For a miscoverage level $\alpha$, the first objective is an interval $\Gamma(x)$ that is valid within each linguistic health state $g$ of $\mathcal{G}=\{$CRITICAL, DEGRADING, HEALTHY$\}$:
+\begin{equation}
+\mathbb{P}\{y\in\Gamma(x)\mid h(x)=g\}\ge 1-\alpha\quad\text{for all } g\in\mathcal{G}, \label{eq:cov}
+\end{equation}
+where the state $h(x)$ depends on the prediction only. Among valid intervals, narrower is better. The second objective concerns the decision. Let $\ell$ be the lead time needed to plan a shop visit and $\Lambda(x)$ a lower bound on the RUL. Engine $j$ is maintained at the first cycle $t^{\ast}_j$ with $\Lambda\le\ell$; it fails ($F_j=1$) if the RUL at that cycle is below $\ell$ or the rule never acts, and otherwise wastes $W_j=y_j(t^{\ast}_j)-\ell$ cycles. For a target failure risk $\delta$,
+\begin{equation}
+\min\;\mathbb{E}[W_j]\quad\text{subject to}\quad\mathbb{P}\{F_j=1\}\le\delta, \label{eq:obj}
+\end{equation}
+with the probability taken over a new engine and over the finite set of calibration engines.
+
+\subsection{Problem Statements and Research Gap}
+\textit{P1:} the KM interval of an IT2 model is not calibrated. \textit{P2:} a marginal guarantee can hide poor coverage in one state. \textit{P3:} calibration engines contribute all windows of their lives, so long lived engines dominate, while each test engine is stopped before failure and contributes one window. \textit{P4:} windows of one engine are correlated and a decision depends on the whole trajectory, so window level calibration cannot meet (\ref{eq:obj}). No existing method gives an interval that is guaranteed per state, explained by rules and corrected for truncation, together with a decision rule that is guaranteed at engine level. The same calibrated width also supports selective prediction: engines with wide intervals can be referred to inspection. Table~\ref{tab:not} lists the notation; each symbol has one meaning.
+
+\begin{table*}[!t]
+\caption{Notation}
+\label{tab:not}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}ll|ll|ll@{}}
+\toprule
+Symbol & Meaning & Symbol & Meaning & Symbol & Meaning\\
+\midrule
+$J$, $j$, $N_j$, $v$ & engines, index, windows of $j$, window index & $f^{\mathrm{L}}_r$, $f^{\mathrm{U}}_r$ & lower, upper firing of rule $r$ & $e_i$, $e^{\mathrm{L}}_i$ & two sided, one sided score\\
+$x$, $T$, $S$ & window, its length (30), sensors (14) & $y_r$, $w_r$, $b_r$ & consequent, its weights and bias & $h(x)$, $g$, $\mathcal{G}$ & health state, value, set\\
+$a$, $t_{\mathrm{f}}$ & cycle age, failure cycle & $y_l$, $y_u$, $k_l$, $k_u$ & KM end points, switch points & $\tau_1$, $\tau_2$ & state thresholds (50, 100)\\
+$y$, $Y_{\max}$ & true RUL, cap (125) & $\hat{y}$, $u$ & point RUL, FOU width & $n_g$, $\hat{q}_g$, $\hat{q}^{\mathrm{L}}_g$ & windows, quantiles of state $g$\\
+$\varphi$, $D$, $d$ & features, size (28), index & $\varsigma$, $\varepsilon$ & likelihood scale, floor & $\omega_i$ & engine balancing weight\\
+$R$, $r$ & rules (16), rule index & $\eta_N$, $\eta_\beta$ & loss weights & $\Gamma$, $\Lambda$, $\Lambda_\lambda$ & interval, lower bound, bound family\\
+$m_{r,d}$, $\beta_{r,d}$ & antecedent centre, importance & $\gamma$ & width floor (2.5 cycles) & $\lambda$, $\lambda^{\ast}_j$, $\hat{\lambda}_\delta$ & threshold, score, calibrated value\\
+$\sigma^{\mathrm{L}}_{r,d}$, $\sigma^{\mathrm{U}}_{r,d}$ & lower, upper Gaussian width & $\alpha$, $\delta$ & miscoverage, target failure rate & $\ell$, $n_E$ & lead time, calibration engines\\
+$\theta$, $\rho$, $\nu$ & free parameters of (\ref{eq:sig}), $\beta$ & $\mu^{\mathrm{L}}_{r,d}$, $\mu^{\mathrm{U}}_{r,d}$ & lower, upper membership & $F_j$, $W_j$, $\bar{F}$ & failure, waste, failure rate\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Proposed Method}
+\subsection{Preprocessing, Segmentation and Input Representation}
+For the multi regime subsets the three settings are clustered into six regimes by k-means on training engines, and each sensor is z scored with its regime statistics. Engines are cut into windows of $T=30$ cycles (stride 1, stride 2 for training). For sensor $s$ the window is summarised by a level and a trend,
+\begin{equation}
+\varphi_s=\frac{1}{5}\sum_{t=T-4}^{T}x_{t,s},\qquad \varphi_{S+s}=T\,\frac{\sum_{t}(t-\bar{t})\,x_{t,s}}{\sum_{t}(t-\bar{t})^{2}}, \label{eq:feat}
+\end{equation}
+with $\bar{t}=(T+1)/2$, so $D=28$; features are min max scaled with training statistics. Level and trend are what an engineer reads from a trend plot, which keeps the rules readable.
+
+\subsection{IT2 Fuzzy Network with Exact Type Reduction}
+Rule $r$ has on feature $d$ a Gaussian membership with centre $m_{r,d}$ and uncertain width, ordered by construction:
+\begin{equation}
+\sigma^{\mathrm{L}}_{r,d}=e^{\theta_{r,d}},\qquad \sigma^{\mathrm{U}}_{r,d}=\sigma^{\mathrm{L}}_{r,d}\bigl(1+\operatorname{softplus}(\rho_{r,d})\bigr). \label{eq:sig}
+\end{equation}
+The lower and upper grades $\mu^{\mathrm{L}}_{r,d}\le\mu^{\mathrm{U}}_{r,d}$ are Gaussians with these widths evaluated at $\varphi_d$, and the band between them is the FOU (Fig.~\ref{fig:mech}a). A weighted product t norm with importance $\beta_{r,d}=\operatorname{softplus}(\nu_{r,d})$ gives the firing interval
+\begin{equation}
+f^{\mathrm{L}}_r=\prod_{d=1}^{D}(\mu^{\mathrm{L}}_{r,d})^{\beta_{r,d}},\qquad f^{\mathrm{U}}_r=\prod_{d=1}^{D}(\mu^{\mathrm{U}}_{r,d})^{\beta_{r,d}}, \label{eq:fire}
+\end{equation}
+and the consequent is $y_r=w_r^{\top}\varphi+b_r$. With consequents sorted, $y_{(1)}\le\dots\le y_{(R)}$, the KM end points are
+\begin{align}
+y_l&=\min_{k_l}\frac{\sum_{i\le k_l}f^{\mathrm{U}}_{(i)}y_{(i)}+\sum_{i>k_l}f^{\mathrm{L}}_{(i)}y_{(i)}}{\sum_{i\le k_l}f^{\mathrm{U}}_{(i)}+\sum_{i>k_l}f^{\mathrm{L}}_{(i)}}, \label{eq:yl}\\
+y_u&=\max_{k_u}\frac{\sum_{i\le k_u}f^{\mathrm{L}}_{(i)}y_{(i)}+\sum_{i>k_u}f^{\mathrm{U}}_{(i)}y_{(i)}}{\sum_{i\le k_u}f^{\mathrm{L}}_{(i)}+\sum_{i>k_u}f^{\mathrm{U}}_{(i)}}, \label{eq:yu}
+\end{align}
+with $k_l,k_u\in\{0,\dots,R\}$. CONFIT evaluates all $R+1$ switch points in one tensor operation, which is exact, costs $O(R^2)$ and is differentiable almost everywhere, so gradients reach every parameter. The outputs are
+\begin{equation}
+\hat{y}=\tfrac{1}{2}(y_l+y_u),\qquad u=y_u-y_l. \label{eq:pu}
+\end{equation}
+The network has $R(5D+1)=2\,256$ parameters for $R=16$ and is trained on
+\begin{equation}
+\begin{split}\mathcal{L}=\frac{1}{|\mathcal{B}|}\sum_{i\in\mathcal{B}}\Bigl[&(\hat{y}_i-y_i)^2+\eta_N\Bigl(\log\varsigma_i+\frac{(y_i-\operatorname{sg}(\hat{y}_i))^2}{2\varsigma_i^2}\Bigr)\Bigr]\\&+\frac{\eta_\beta}{RD}\sum_{r,d}\beta_{r,d},\end{split} \label{eq:loss}
+\end{equation}
+where $\mathcal{B}$ is a mini batch, $\varsigma_i=u_i/2+\varepsilon$, and $\operatorname{sg}$ stops the gradient, so that the likelihood shapes the FOU without pulling the point estimate. Targets are scaled by $Y_{\max}$, centres are initialised by k-means, and the epoch with the lowest validation RMSE is kept.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.9\textwidth]{figs/Fig2_mechanism.png}
+\caption{Mechanism of CONFIT. (a) Gaussian antecedent with uncertain width and its FOU. (b) Firing intervals of six rules and the exact KM interval. (c) Schematic of a calibrated interval along an engine life and the lead time rule (synthetic values).}
+\label{fig:mech}
+\end{figure*}
+
+\subsection{FOU Normalised Mondrian Calibration}
+Each window receives a state from its prediction: CRITICAL if $\hat{y}\le\tau_1$, DEGRADING if $\tau_1<\hat{y}\le\tau_2$, HEALTHY otherwise. On calibration windows, the score
+\begin{equation}
+e_i=\frac{|y_i-\hat{y}_i|}{u_i+\gamma} \label{eq:score}
+\end{equation}
+is computed, and $\hat{q}_g$ is its $\lceil(n_g+1)(1-\alpha)\rceil$-th smallest value among the $n_g$ windows of state $g$ (pooled if $n_g<30$). The interval is
+\begin{equation}
+\Gamma(x)=\bigl[\hat{y}\pm\hat{q}_{h(x)}(u+\gamma)\bigr]\cap[0,Y_{\max}], \label{eq:gamma}
+\end{equation}
+that is, the KM interval rescaled by one factor per state, so its width remains attributable to the rules that fire.
+
+\textit{Engine balanced calibration.} To correct P3, window $i$ of engine $j(i)$ receives $\omega_i=1/N_{j(i)}$, so each calibration engine has unit weight, and $\hat{q}_g$ is replaced by
+\begin{equation}
+\hat{q}^{\omega}_g=\inf\Bigl\{q:\frac{\sum_{i\in g}\omega_i\mathbb{1}[e_i\le q]}{\sum_{i\in g}\omega_i+\bar{\omega}_g}\ge 1-\alpha\Bigr\}, \label{eq:wq}
+\end{equation}
+where $\bar{\omega}_g$, the median weight in state $g$, stands for the test window placed at $+\infty$. This variant is called CONFIT-EB.
+
+\subsection{Engine Level Risk Control of the Maintenance Rule}
+The window level lower bound used today is $\Lambda(x)=\max\{0,\hat{y}-\hat{q}^{\mathrm{L}}_{h(x)}(u+\gamma)\}$, with $\hat{q}^{\mathrm{L}}_g$ the conformal quantile of the signed scores $e^{\mathrm{L}}_i=(\hat{y}_i-y_i)/(u_i+\gamma)$. Its guarantee concerns single windows (Proposition~\ref{prop:win}). CONFIT instead calibrates the rule. Consider the FOU shaped family $\Lambda_\lambda(x)=\hat{y}-\lambda(u+\gamma)$, $\lambda\in\mathbb{R}$, and windows $v=1,\dots,N_j$ of engine $j$ in time order. For each calibration engine, whose run to failure trajectory is known, the decision score is
+\begin{equation}
+\lambda^{\ast}_j=\min_{v:\,y_{j,v}\ge\ell}\frac{\hat{y}_{j,v}-\ell}{u_{j,v}+\gamma}, \label{eq:dscore}
+\end{equation}
+the smallest threshold at which the rule acts while at least $\ell$ cycles remain. The calibrated threshold is the order statistic
+\begin{equation}
+\hat{\lambda}_\delta=\lambda^{\ast}_{(\lceil(n_E+1)(1-\delta)\rceil)}, \label{eq:lamhat}
+\end{equation}
+set to $+\infty$ (immediate maintenance) if the index exceeds $n_E$. At run time the engine is maintained at the first window with $\hat{y}-\hat{\lambda}_\delta(u+\gamma)\le\ell$. Since waste does not decrease with $\lambda$ (Lemma~\ref{lem:mono}), $\hat{\lambda}_\delta$ is the least wasteful threshold of the family that carries the guarantee. The FOU shapes the bound: the rule acts late when the firing rules are certain and early when they are not. The construction also applies to any model with a centre and a scale. Algorithm~\ref{alg:confit} summarises the method.
+
+\begin{algorithm}[!t]
+\caption{CONFIT training, calibration and decision}
+\label{alg:confit}
+\small
+\begin{algorithmic}[1]
+\Require training, validation, calibration engines; $R,T,\alpha,\gamma,\tau_1,\tau_2,\ell,\delta$
+\State Cluster settings into regimes; z score sensors per regime
+\State Cut windows; compute $\varphi(x)$ by (\ref{eq:feat}); scale to $[0,1]$
+\State Initialise $m_{r,d}$ by k-means, $\sigma^{\mathrm{L}}=0.25$, $\rho=-1$, $\nu=0$, $b_r=0.5$
+\For{each epoch}
+  \For{each mini batch} compute (\ref{eq:sig})--(\ref{eq:pu}); Adam step on (\ref{eq:loss})
+  \EndFor
+  \State keep parameters with the lowest validation RMSE
+\EndFor
+\For{each calibration window $i$} $\hat{y}_i$, $u_i$, $h(x_i)$, $e_i$ by (\ref{eq:score}), $\omega_i=1/N_{j(i)}$
+\EndFor
+\For{each state $g$} $\hat{q}_g$ (or $\hat{q}^{\omega}_g$ by (\ref{eq:wq}))
+\EndFor
+\For{each calibration engine $j$} $\lambda^{\ast}_j$ by (\ref{eq:dscore})
+\EndFor
+\State $\hat{\lambda}_\delta$ by (\ref{eq:lamhat})
+\Ensure for a new window: $\hat{y}$, $\Gamma(x)$ by (\ref{eq:gamma}), $h(x)$, strongest rules; maintain if $\hat{y}-\hat{\lambda}_\delta(u+\gamma)\le\ell$; refer to inspection if $|\Gamma(x)|$ exceeds a width budget
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Theoretical Properties}
+\begin{proposition}[Monotonicity]\label{prop:mono}
+Increasing any $\sigma^{\mathrm{U}}_{r,d}$ with all else fixed cannot shrink $[y_l,y_u]$.
+\end{proposition}
+\begin{proofx}
+As $\beta_{r,d}\ge0$, a larger $\sigma^{\mathrm{U}}_{r,d}$ raises $\mu^{\mathrm{U}}_{r,d}$ and $f^{\mathrm{U}}_r$ while $f^{\mathrm{L}}_r$ is unchanged. The KM end points are the extremes of $\sum_r f_ry_r/\sum_r f_r$ over $f_r\in[f^{\mathrm{L}}_r,f^{\mathrm{U}}_r]$ \cite{karnik2001,mendel2006}; a larger box cannot raise the minimum or lower the maximum.
+\end{proofx}
+
+\begin{proposition}[Type 1 special case]\label{prop:t1}
+If $\sigma^{\mathrm{U}}=\sigma^{\mathrm{L}}$ and one state is used, (\ref{eq:gamma}) is the split conformal interval of a type 1 TS model.
+\end{proposition}
+\begin{proofx}
+Then $f^{\mathrm{L}}_r=f^{\mathrm{U}}_r$, (\ref{eq:yl}) and (\ref{eq:yu}) coincide and $u=0$, so $\hat{q}\gamma$ is the conformal quantile of the absolute residuals.
+\end{proofx}
+
+\begin{theorem}[Coverage per state]\label{thm:state}
+If, within each state, calibration windows and a new window are exchangeable, $\Gamma(x)$ satisfies (\ref{eq:cov}); the same holds for $\mathbb{P}\{y\ge\Lambda(x)\mid h(x)=g\}$.
+\end{theorem}
+\begin{proofx}
+The network is frozen, so $h$ is a fixed function of $x$. Given $h(x)=g$, the new score is exchangeable with the $n_g$ scores of state $g$ and does not exceed their $\lceil(n_g+1)(1-\alpha)\rceil$-th smallest value with probability at least $1-\alpha$ \cite{vovk2005,lei2018cp}. Clipping to $[0,Y_{\max}]$ removes no feasible $y$.
+\end{proofx}
+
+\begin{proposition}[Engine balanced calibration]\label{prop:eb}
+Let engines be i.i.d. and each test engine be observed up to a window drawn uniformly among its $N_j$ windows. Drawing one window uniformly from each calibration engine yields a split conformal interval with coverage at least $1-\alpha$, and the weighted distribution in (\ref{eq:wq}) is the expectation of the empirical distribution of these drawn scores.
+\end{proposition}
+\begin{proofx}
+The test window and each drawn calibration window are independent draws from one law (pick an engine, then a uniform window), so their scores are exchangeable. A window of engine $j$ is drawn with probability $1/N_j=\omega_i$, which gives the second claim.
+\end{proofx}
+
+\begin{proposition}[Window level bound]\label{prop:win}
+If the RUL decreases by one per cycle and every engine is observed when $y=\ell$, at window $x_\ell$, then $\bar{F}\le\mathbb{P}\{\Lambda(x)>y\mid y=\ell\}$.
+\end{proposition}
+\begin{proofx}
+A failure requires that the rule has not acted at the cycle with $y=\ell$, that is, $\Lambda(x_\ell)>\ell=y(x_\ell)$.
+\end{proofx}
+
+This bound involves a miscoverage conditional on the true RUL, which window level calibration does not control. The next results control the failure rate directly.
+
+\begin{lemma}[Monotone decision]\label{lem:mono}
+Engine $j$ fails under threshold $\lambda$ if and only if $\lambda<\lambda^{\ast}_j$, and its waste does not decrease in $\lambda$ for $\lambda\ge\lambda^{\ast}_j$.
+\end{lemma}
+\begin{proofx}
+$\Lambda_\lambda$ decreases in $\lambda$, so the first action moves earlier, where the RUL is larger. The engine survives iff the rule acts at some window with $y_{j,v}\ge\ell$, i.e., iff $\lambda\ge(\hat{y}_{j,v}-\ell)/(u_{j,v}+\gamma)$ for such a $v$, i.e., iff $\lambda\ge\lambda^{\ast}_j$.
+\end{proofx}
+
+\begin{theorem}[Engine level risk control]\label{thm:crc}
+If the $n_E$ calibration engines and a new engine are exchangeable and the model is trained on other engines, then
+\begin{equation}
+\delta-\frac{1}{n_E+1}\le\mathbb{P}\{F_{\mathrm{new}}(\hat{\lambda}_\delta)=1\}\le\delta, \label{eq:crc}
+\end{equation}
+where the lower bound requires almost surely distinct scores.
+\end{theorem}
+\begin{proofx}
+By Lemma~\ref{lem:mono} the new engine fails iff $\lambda^{\ast}_{\mathrm{new}}>\hat{\lambda}_\delta$. The scores are fixed functions of exchangeable trajectories, and $\hat{\lambda}_\delta$ is their $\lceil(n_E+1)(1-\delta)\rceil$-th order statistic, so the conformal quantile lemma \cite{vovk2005,lei2018cp} gives both bounds. This is conformal risk control \cite{angelopoulos2024} for the bounded monotone loss $F_j(\lambda)$.
+\end{proofx}
+
+Three remarks follow. Exchangeability is needed between engines, not windows, so the correlation of windows within an engine, which weakens Theorem~\ref{thm:state}, does not affect Theorem~\ref{thm:crc}. The guarantee is feasible for $n_E\ge1/\delta-1$ (19 engines for $\delta=0.05$). The lower bound shows that the rule is not conservative. Inference costs $O(RD+R^2)$ per window, and calibration is a sort.
+
+\section{Baselines and Experimental Setup}
+\textit{Data.} All four C-MAPSS subsets were used \cite{saxena2008,cmapss}: FD001 and FD003 have one operating condition, FD002 and FD004 six, and FD003 and FD004 two fault modes. The 14 informative sensors were kept and the RUL capped at $Y_{\max}=125$ \cite{li2018}. Training engines were split per seed into 70\,\% training, 10\,\% validation and 20\,\% calibration engines (6\,146/1\,937/3\,534 windows for FD001 and 18\,737/5\,247/11\,380 for FD004 at seed 0). Test metrics use the last window of each official test engine (100, 259, 100 and 248 engines). Because the test sets hold one window per engine, coverage was also measured on every window of the validation engines, which were used in training only to select the epoch. For risk control, the calibration and validation engines of each run (30 for FD001 and FD003, 72 to 78 for FD002 and FD004) were split 300 times into two thirds for computing $\hat{\lambda}_\delta$ and one third for evaluating, giving 1\,500 splits per subset.
+
+\textit{Baselines.} T1-TSK is the same rule base with $\sigma^{\mathrm{U}}=\sigma^{\mathrm{L}}$ and split conformal calibration (Proposition~\ref{prop:t1}); Ens-MLP is a deep ensemble of five perceptrons (64--64) \cite{lakshmi2017}; MCD-MLP uses MC dropout (rate 0.2, 30 passes) \cite{gal2016}; both use normalised conformal scores. LSTM-CQR is an LSTM \cite{hochreiter1997} with 48 units on raw windows and HGB-CQR is histogram gradient boosting \cite{ke2017,pedregosa2011}, both with pinball losses \cite{koenker1978} and CQR \cite{romano2019}. Ablations: IT2-raw (uncalibrated KM interval), IT2-split (unnormalised scores), IT2-MSE (no likelihood term), CONFIT-pooled (no states) and CONFIT-AW (cycle age density ratio weights \cite{tibshirani2019}). For the decision, every model was used with its window level one sided bound and with engine level control using its own scale (FOU width, standard deviation, a constant for T1-TSK, lower quantile for CQR).
+
+\textit{Implementation.} Models were written in JAX \cite{jax2018} and trained with Adam \cite{kingma2015} (learning rate $3\times10^{-3}$, batch 512, 80 epochs for CONFIT, 60 for the baselines), with $\eta_N=10^{-3}$, $\eta_\beta=10^{-4}$, $\varepsilon=0.01$, $\gamma=2.5$ cycles, $\alpha=0.10$, $\ell=15$ cycles and $\delta\in\{0.05,0.10,0.20\}$. Five seeds change the split, initialisation and batch order. All runs used one CPU core in a sandboxed Python test bed.
+
+\textit{Metrics.} RMSE, the asymmetric score \cite{saxena2008}, coverage, mean width and the interval score \cite{gneiting2007}
+\begin{equation}
+\begin{split}\mathrm{IS}=\frac{1}{M}\sum_{i=1}^{M}\Bigl[&\,y_{u,i}-y_{l,i}+\tfrac{2}{\alpha}\max(0,y_{l,i}-y_i)\\&+\tfrac{2}{\alpha}\max(0,y_i-y_{u,i})\Bigr]\end{split} \label{eq:is}
+\end{equation}
+over $M$ test windows, coverage per state, and the failure rate and waste of the rule. CONFIT was compared with each method by two sided Wilcoxon tests over the 20 subset and seed pairs with Holm correction, and the main methods were ranked by the Friedman test.
+
+\section{Results}
+\subsection{Point Accuracy}
+Table~\ref{tab:rmse} shows that CONFIT was the most accurate model on FD003 and FD004 and within 0.12 cycles of the best on FD001 and FD002. It beat the ensemble, MC dropout and LSTM on every subset (Holm $p<0.001$) and tied with its type 1 counterpart, so interval prediction costs no point accuracy.
+
+\begin{table}[!t]
+\caption{Test RMSE (cycles, mean $\pm$ standard deviation over five seeds); best in bold}
+\label{tab:rmse}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method & FD001 & FD002 & FD003 & FD004\\
+\midrule
+CONFIT & 12.61$\pm$0.34 & 13.65$\pm$0.34 & \textbf{12.62$\pm$0.22} & \textbf{14.81$\pm$0.17}\\
+T1-TSK & 12.78$\pm$0.55 & \textbf{13.57$\pm$0.19} & 12.86$\pm$0.41 & 14.88$\pm$0.25\\
+Ens-MLP & 12.93$\pm$0.32 & 13.85$\pm$0.22 & 13.04$\pm$0.31 & 15.28$\pm$0.31\\
+MCD-MLP & 13.23$\pm$0.35 & 14.35$\pm$0.20 & 13.20$\pm$0.47 & 16.12$\pm$0.55\\
+HGB-CQR & \textbf{12.49$\pm$0.91} & 14.32$\pm$0.33 & 13.93$\pm$0.25 & 16.20$\pm$0.20\\
+LSTM-CQR & 15.09$\pm$0.66 & 15.62$\pm$0.49 & 16.43$\pm$0.86 & 15.85$\pm$0.51\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Interval Quality and Coverage}
+Table~\ref{tab:int} reports the intervals at $\alpha=0.10$. On the validation windows, where every window of each engine is scored (3\,534 to 11\,380 per run), CONFIT reached coverages of 0.897 to 0.928, as Theorem~\ref{thm:state} predicts. On the official test engines (100 to 259 per subset, standard error about 0.03) its coverage was 0.86 to 0.91. Test coverage is below nominal because each test window is the last window of a truncated trajectory rather than a window drawn like the calibration windows, so Theorem~\ref{thm:state} does not apply to it directly; validation coverage is the correct check of Theorem~\ref{thm:state}. Section~\ref{sec:abl} examines the gap with engine balancing and simulated truncation. CONFIT gave the narrowest intervals on all subsets, 34.2 cycles on average against 38.6 (T1-TSK), 39.9 (Ens-MLP), 41.2 (LSTM-CQR), 42.6 (MCD-MLP) and 45.9 (HGB-CQR), and the best interval score on three subsets, with the best Friedman rank (1.85 of 6, $p<10^{-5}$). Paired tests over the 20 runs favoured CONFIT in interval score against T1-TSK (16 of 20 runs, Holm $p=0.004$), Ens-MLP (17, $p=0.004$), MCD-MLP (18, $p<0.001$) and HGB-CQR (18, $p=0.002$); against LSTM-CQR the direction was consistent (14 of 20) but not significant ($p=0.31$). The FOU width followed the absolute error (Spearman correlation 0.45 to 0.53, against at most 0.38 for the other scales).
+
+Near failure (true RUL at most 50 cycles), where the decision is made, CONFIT kept 0.90 coverage with intervals of 23.3 cycles, against 41 to 52 cycles for T1-TSK, Ens-MLP, MCD-MLP and HGB-CQR, which over covered (up to 0.99), and 29.5 cycles for LSTM-CQR (Fig.~\ref{fig:band}). The small FOU of the end of life rules moves width into the middle band (51 to 100 cycles), where all methods under covered. Fig.~\ref{fig:traj} shows one engine: the type 1 interval keeps a constant width, whereas the CONFIT interval narrows as the degradation rules take over.
+
+\begin{table*}[!t]
+\caption{Interval quality at $\alpha=0.10$ (means over five seeds): coverage on validation / test windows, mean width and interval score in cycles; best width and score per subset in bold}
+\label{tab:int}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}l|ccc|ccc|ccc|ccc@{}}
+\toprule
+& \multicolumn{3}{c|}{FD001} & \multicolumn{3}{c|}{FD002} & \multicolumn{3}{c|}{FD003} & \multicolumn{3}{c}{FD004}\\
+Method & Cov. & Width & IS & Cov. & Width & IS & Cov. & Width & IS & Cov. & Width & IS\\
+\midrule
+CONFIT & .904/.864 & \textbf{31.5} & \textbf{48.8} & .910/.907 & \textbf{37.8} & \textbf{48.2} & .928/.860 & \textbf{31.4} & \textbf{53.5} & .897/.879 & \textbf{36.2} & 61.5\\
+T1-TSK & .919/.908 & 37.8 & 50.3 & .910/.931 & 43.3 & 54.9 & .946/.886 & 34.4 & 57.4 & .904/.894 & 39.2 & 64.0\\
+Ens-MLP & .900/.900 & 37.1 & 51.0 & .907/.920 & 44.0 & 56.7 & .943/.882 & 36.4 & 54.9 & .902/.889 & 42.3 & 64.6\\
+MCD-MLP & .895/.880 & 39.8 & 57.7 & .904/.921 & 47.6 & 62.7 & .942/.880 & 39.5 & 55.2 & .892/.877 & 43.6 & 68.3\\
+HGB-CQR & .889/.926 & 44.0 & 51.3 & .906/.924 & 47.1 & 52.7 & .912/.882 & 38.2 & 56.1 & .904/.853 & 54.1 & 72.8\\
+LSTM-CQR & .914/.922 & 42.5 & 51.8 & .912/.907 & 42.9 & 52.7 & .927/.880 & 40.7 & 62.8 & .898/.877 & 38.7 & \textbf{55.0}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.82\textwidth]{figs/Fig3_trajectory.png}
+\caption{Calibrated intervals, one sided lower bounds and point predictions along one FD001 validation engine (seed 0) for (a) CONFIT and (b) T1-TSK; the vertical line marks the cycle at which maintenance is scheduled ($\ell=15$).}
+\label{fig:traj}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.84\textwidth]{figs/Fig4_band_coverage.png}
+\caption{Coverage (a) and width (b) of the 90\,\% intervals by true RUL band on the test engines, pooled over subsets and seeds; the dashed line marks the nominal coverage.}
+\label{fig:band}
+\end{figure*}
+
+\subsection{Coverage Within Health States}
+Table~\ref{tab:state} measures the object of Theorem~\ref{thm:state} on all validation windows. The type 1 model shows P2: its constant width over covered CRITICAL (0.987) with 40.5 cycle intervals and under covered DEGRADING (0.818), although its marginal coverage was near 0.90. CONFIT kept every state between 0.879 and 0.934 with CRITICAL intervals of 22.7 cycles. The pooled variant is also balanced, so most of the effect comes from the FOU normalisation; the state groups raised the worst state coverage on three of four subsets (mean 0.881 to 0.894) and make the per state guarantee formal. They do not improve the mean interval score (51.4 pooled against 53.0, Holm $p=0.08$), which is not their purpose.
+
+\begin{table}[!t]
+\caption{Coverage within predicted health states on validation windows (means over subsets and seeds), worst state (mean over subsets) and CRITICAL width (cycles)}
+\label{tab:state}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & CRIT. & DEGR. & HEAL. & Worst & Width\\
+\midrule
+CONFIT & 0.903 & 0.906 & 0.915 & \textbf{0.894} & 22.7\\
+CONFIT-pooled & 0.897 & 0.894 & 0.927 & 0.881 & 22.0\\
+T1-TSK & 0.987 & 0.818 & 0.934 & 0.818 & 40.5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Engine Level Risk Control}
+Table~\ref{tab:rc} and Fig.~\ref{fig:rc} compare window level bounds with engine level control. With engine level control, all seven models met every target: observed failure rates were 0.043 to 0.044 for $\delta=0.05$, 0.089 to 0.093 for $0.10$ and 0.186 to 0.191 for $0.20$, as (\ref{eq:crc}) predicts; per subset the mean exceeded the target by at most 0.0013, within the Monte Carlo error. Window level bounds were conservative for the fuzzy, ensemble and dropout models (0 to 0.9\,\% failures at $\delta=0.05$ with 15.0 to 28.9 wasted cycles, 1.6 to 3.4 times the 7.7 to 9.6 cycles needed under control) and invalid for the quantile models at $\delta=0.20$ (32.5\,\% and 35.1\,\% failures). Control cut the waste of CONFIT by 36\,\%, 27\,\% and 11\,\% at the three targets and that of T1-TSK by 51\,\% to 69\,\%. At the window level, Proposition~\ref{prop:win} held: at $\alpha=0.10$ the one sided CONFIT rule failed on 2.0\,\%, 9.2\,\%, 8.0\,\% and 5.0\,\% of engines, below the lower bound miscoverage at the lead time (6.0\,\%, 13.7\,\%, 12.0\,\%, 6.7\,\%). Once calibrated at engine level, the models wasted similar life (6.0 to 6.5 cycles at $\delta=0.10$, LSTM-CQR 8.3): the decision risk is governed by the calibration rather than the base model, so the model can be chosen on interval quality and interpretability, where CONFIT leads.
+
+\begin{table*}[!t]
+\caption{Failure rate / waste (cycles) of the lead time rule ($\ell=15$) with window level bounds at $\alpha=\delta$ and with engine level control at target $\delta$, averaged over the four subsets (1\,500 splits each); bold entries exceed the target}
+\label{tab:rc}
+\centering\footnotesize\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{$\delta=0.05$} & \multicolumn{2}{c}{$\delta=0.10$} & \multicolumn{2}{c}{$\delta=0.20$}\\
+Method & Window & Engine & Window & Engine & Window & Engine\\
+\midrule
+CONFIT & 0.009 / 15.0 & 0.043 / 9.6 & 0.037 / 8.6 & 0.089 / 6.3 & 0.159 / 4.7 & 0.187 / 4.2\\
+IT2-MSE & 0.008 / 16.7 & 0.044 / 8.8 & 0.029 / 9.7 & 0.092 / 6.2 & 0.133 / 5.4 & 0.187 / 4.4\\
+T1-TSK & 0.000 / 26.0 & 0.044 / 8.0 & 0.002 / 18.1 & 0.093 / 6.3 & 0.050 / 9.0 & 0.188 / 4.4\\
+Ens-MLP & 0.000 / 28.9 & 0.043 / 8.6 & 0.002 / 18.8 & 0.090 / 6.5 & 0.059 / 8.9 & 0.186 / 4.7\\
+MCD-MLP & 0.000 / 26.7 & 0.044 / 7.7 & 0.002 / 17.0 & 0.092 / 6.0 & 0.071 / 8.2 & 0.186 / 4.5\\
+HGB-CQR & 0.008 / 9.7 & 0.043 / 7.6 & 0.093 / 5.9 & 0.092 / 6.0 & \textbf{0.325 / 3.2} & 0.187 / 4.3\\
+LSTM-CQR & 0.020 / 14.0 & 0.044 / 10.7 & 0.086 / 8.6 & 0.091 / 8.3 & \textbf{0.351 / 4.2} & 0.191 / 6.0\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{figs/Fig5_risk_control.png}
+\caption{Engine level risk control against window level bounds ($\ell=15$). (a) Observed failure rate against the target $\delta$ (solid: engine level; dashed: window level). (b) Waste at $\delta=0.10$ with the observed failure rate above each bar.}
+\label{fig:rc}
+\end{figure*}
+
+\subsection{Ablation, Robustness and Shift}\label{sec:abl}
+Averaged over subsets, removing calibration (IT2-raw) left only 0.844 validation coverage, confirming P1. Removing the FOU normalisation (IT2-split) restored coverage but widened the interval from 34.2 to 38.5 cycles and worsened the interval score from 53.0 to 56.0 (17 of 20 runs, $p=0.007$); the width--error correlation fell from 0.49 to 0.23. The FOU normalisation is therefore the component that makes calibrated intervals narrow. Removing the likelihood term (IT2-MSE) changed the score by less than one point ($p=0.57$): the FOU of a network trained on squared error already follows the error (correlation 0.47), so the likelihood term is a minor design choice rather than a contribution. Cycle age weights (CONFIT-AW) changed test coverage by at most 0.007.
+
+Engine balanced calibration raised the test coverage of CONFIT from 0.878 to 0.888 and lowered its interval score from 52.7 to 51.2 (16 of 20 runs, $p<0.001$), mainly through the 51 to 100 cycle band (0.805 to 0.838); T1-TSK and Ens-MLP improved similarly. It moved the mean calibration RUL from 78 to 88 cycles to 76 to 84 cycles, towards the test means of 74 to 78, which shows that C-MAPSS test truncation is not uniform. To test whether the truncation law explains the gap, the validation engines, never used for calibration, were truncated 400 times at one window each under four laws: uniform over the life, biased towards failure (life fraction drawn from Beta(3,1)), biased towards the start (Beta(1,3)), and a C-MAPSS like law that matches the true RUL of the official test engines. Averaged over subsets, CONFIT coverage was 0.899 to 0.916 with window level and 0.902 to 0.928 with engine balanced calibration (widths 28.5 to 33.9 cycles), and it stayed between 0.881 and 0.956 for every subset and law, whereas T1-TSK and Ens-MLP over covered under the late law (0.935 and 0.931). As the C-MAPSS like law still gave 0.881 to 0.911 per subset, the larger shortfall on the official FD001 and FD003 test engines (0.86) points to a difference between the test fleet and the training fleet rather than to the truncation law alone. Across the six regimes of FD002 and FD004, the worst validation coverage of CONFIT was 0.893 and 0.883. Varying the number of rules from 4 to 32 changed the interval score from 54.3 to 52.4 and the RMSE from 13.72 to 13.42 cycles. Referring the 50\,\% widest intervals to inspection lowered the RMSE of the retained CONFIT predictions from 13.4 to 9.9 cycles, against 13.8 to 12.3 for the ensemble.
+
+\subsection{Rule Level Explanation}
+Table~\ref{tab:rules} lists the most supported FD001 rules. End of life rules combine rising (MEDIUM) trends of core speed (Nc), fan speed (Nf), compressor outlet pressure (Ps30) and bleed enthalpy (htBleed) with a HIGH outlet temperature of the low pressure compressor (T24), and have FOU ratios of 1.28 to 1.29, against 1.24 to 1.25 for the healthy rules. Wide intervals late in life are therefore traced to less certain rules. CONFIT needs about 0.07~ms per window on one CPU core and 12 to 21~s of training per subset.
+
+\begin{table}[!t]
+\caption{Most supported CONFIT rules on FD001 (seed 0): consequent RUL, mean FOU ratio $\sigma^{\mathrm{U}}/\sigma^{\mathrm{L}}$ and support}
+\label{tab:rules}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{0.55\columnwidth}ccc@{}}
+\toprule
+Antecedent & RUL & FOU & Supp.\\
+\midrule
+NRc, Nc and Nf trends LOW & 125 & 1.24 & 0.103\\
+NRc, Nc and Nf trends LOW & 125 & 1.25 & 0.093\\
+NRc, Nc and NRf trends LOW & 125 & 1.24 & 0.093\\
+htBleed trend MEDIUM, T24 level HIGH, T24 trend MEDIUM & 22 & 1.29 & 0.084\\
+Ps30, Nf and phi trends MEDIUM & 13 & 1.28 & 0.079\\
+Nc, NRc and T24 trends MEDIUM & 10 & 1.28 & 0.070\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion, Utility and Limitations}
+The results answer P1 to P4. Calibration made the KM interval valid, the FOU made it 11\,\% to 25\,\% narrower than five baselines without loss of accuracy, per state calibration kept every state near nominal, engine balancing narrowed the truncation gap, and engine level control met every failure target where window level bounds failed. A planner can therefore state the failure risk in advance, spend no more life than that risk requires, and read a rule level reason for each wide interval. Engine level control is model agnostic: any model with a centre and a scale can be calibrated in this way, and once controlled the models wasted similar life. The advantage of CONFIT is therefore interval quality and interpretability at the same decision risk, not lower waste after control. Limits remain. C-MAPSS is simulated and its test truncation is not uniform, so test coverage stayed slightly below nominal. The decision guarantee holds on average over engines and needs at least $1/\delta-1$ calibration engines with full histories. The likelihood term and state groups gave small gains, and spare parts and imperfect repair \cite{mitici2023} are not modelled.
+
+\textit{Plan for real flight data.} The next step is N-CMAPSS \cite{arias2021}, whose engines fly real flight profiles. The plan has four steps: (i) aggregate the 1~Hz signals per flight cycle and use the flight conditions (altitude, Mach number, throttle resolver angle and fan inlet temperature) for regime normalisation; (ii) combine the linguistic health states with the flight class of each unit as Mondrian groups; (iii) calibrate intervals and the decision threshold on held out units, pooling sub datasets where needed to reach the $1/\delta-1$ engines that Theorem~\ref{thm:crc} requires; and (iv) report coverage per state and flight class, the engine level failure rate against $\delta$, and the waste against window level bounds, with the same baselines and five seeds.
+
+\section{Conclusion}
+This paper proposed CONFIT, a risk controlled IT2 fuzzy network for turbofan engine maintenance. Its footprint of uncertainty, learned through exact and differentiable KM reduction, shapes conformal intervals with a coverage guarantee in each linguistic health state, an engine balanced calibration for truncated trajectories, and an engine level control of a lead time maintenance rule whose failure rate is proven to lie within $1/(n_E+1)$ below the target. On all four C-MAPSS subsets, CONFIT matched the best point accuracy, gave the narrowest calibrated intervals and the best interval score, and kept every state close to nominal coverage. Engine level control met failure targets from 5\,\% to 20\,\% for every model tested, whereas window level bounds wasted up to 3.4 times more life or exceeded the target by up to 15 points. Future work will address non uniform truncation, multi component maintenance with spares, and validation on real flight data.
+
+\section*{Acknowledgment}
+The authors thank Saveetha Engineering College, Chennai, for institutional support. In accordance with IEEE policy, the authors disclose that a large language model, Claude (Anthropic) \cite{claude}, was used to assist in drafting and editing the text of all sections and in writing and reviewing the experiment code. The authors designed the study, verified every equation, reference and number against the released code and results, and take full responsibility for the content.
+
+\bibliographystyle{IEEEtran}
+\input{refs.tex}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{figs/dalton.jpg}}]{G. Arul Dalton}
+(Member, IEEE) received the B.E. degree in computer science and engineering from St Xavier's Catholic College of Engineering, Manonmaniam Sundaranar University, in 2002, the master's degree in software engineering from SRM Engineering College, Anna University, in 2004, and the Ph.D. degree from Manonmaniam Sundaranar University in 2013. He is an Associate Professor in the Department of Computer Science and Engineering, Saveetha Engineering College, Chennai, India, with nearly 23 years of teaching experience. He has published 20 journal articles, three conference papers and a book chapter, and holds five patents. His research interests include data mining, wireless networks and ad hoc networks.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{figs/ramachandran.jpg}}]{A. Ramachandran}
+received the Bachelor's degree in 2008, the Master's degree in 2010 and the Ph.D. degree in 2018, all in computer science and engineering. He is an Associate Professor in the Department of Artificial Intelligence and Data Science, Saveetha Engineering College, Chennai, India, with nearly 14 years of teaching experience. He has published papers in international and national journals and conferences and serves as a reviewer for journals.
+\end{IEEEbiography}
+
+\end{document}

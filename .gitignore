@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+paper/build/
+*.log
+paper/ieee/docx_build/
+paper/ieee/*.aux
+paper/ieee/*.out

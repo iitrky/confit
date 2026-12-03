@@ -1,0 +1,338 @@
+{
+ "FD001|CONFIT|uniform": {
+  "window_cov": 0.89165,
+  "window_width": 31.057056947300158,
+  "engine_cov": 0.8985000000000001,
+  "engine_width": 31.952100532347067,
+  "runs": 5
+ },
+ "FD001|CONFIT|late": {
+  "window_cov": 0.8871,
+  "window_width": 26.34132765174108,
+  "engine_cov": 0.889,
+  "engine_width": 26.56089739770254,
+  "runs": 5
+ },
+ "FD001|CONFIT|early": {
+  "window_cov": 0.9097,
+  "window_width": 30.333979776037996,
+  "engine_cov": 0.9178000000000001,
+  "engine_width": 31.860277725221273,
+  "runs": 5
+ },
+ "FD001|CONFIT|cmapss": {
+  "window_cov": 0.8811,
+  "window_width": 31.32770981299773,
+  "engine_cov": 0.8884000000000001,
+  "engine_width": 32.09966469379526,
+  "runs": 5
+ },
+ "FD001|T1-TSK|uniform": {
+  "window_cov": 0.9063500000000001,
+  "window_width": 36.613139105292404,
+  "engine_cov": 0.9151500000000002,
+  "engine_width": 37.70701625916585,
+  "runs": 5
+ },
+ "FD001|T1-TSK|late": {
+  "window_cov": 0.9433000000000001,
+  "window_width": 39.23872309365534,
+  "engine_cov": 0.9484999999999999,
+  "engine_width": 40.433118288185824,
+  "runs": 5
+ },
+ "FD001|T1-TSK|early": {
+  "window_cov": 0.89865,
+  "window_width": 31.976642837905878,
+  "engine_cov": 0.9072500000000001,
+  "engine_width": 32.897861412048336,
+  "runs": 5
+ },
+ "FD001|T1-TSK|cmapss": {
+  "window_cov": 0.9162500000000001,
+  "window_width": 37.889641210550074,
+  "engine_cov": 0.925,
+  "engine_width": 39.016120843976736,
+  "runs": 5
+ },
+ "FD001|Ens-MLP|uniform": {
+  "window_cov": 0.88795,
+  "window_width": 36.4096626119642,
+  "engine_cov": 0.8953,
+  "engine_width": 37.581099491536996,
+  "runs": 5
+ },
+ "FD001|Ens-MLP|late": {
+  "window_cov": 0.9325000000000001,
+  "window_width": 38.9648771735152,
+  "engine_cov": 0.9378499999999999,
+  "engine_width": 40.24454166970864,
+  "runs": 5
+ },
+ "FD001|Ens-MLP|early": {
+  "window_cov": 0.8792500000000001,
+  "window_width": 31.47584172672755,
+  "engine_cov": 0.8864000000000001,
+  "engine_width": 32.45318658856628,
+  "runs": 5
+ },
+ "FD001|Ens-MLP|cmapss": {
+  "window_cov": 0.8883000000000001,
+  "window_width": 37.791577663914346,
+  "engine_cov": 0.90105,
+  "engine_width": 39.00908013765712,
+  "runs": 5
+ },
+ "FD002|CONFIT|uniform": {
+  "window_cov": 0.9011153846153845,
+  "window_width": 37.834456824248925,
+  "engine_cov": 0.9044423076923078,
+  "engine_width": 38.81502443935632,
+  "runs": 5
+ },
+ "FD002|CONFIT|late": {
+  "window_cov": 0.897846153846154,
+  "window_width": 33.08804566724388,
+  "engine_cov": 0.893923076923077,
+  "engine_width": 32.746551816030205,
+  "runs": 5
+ },
+ "FD002|CONFIT|early": {
+  "window_cov": 0.9128461538461539,
+  "window_width": 36.80653508211259,
+  "engine_cov": 0.921,
+  "engine_width": 39.09949760861043,
+  "runs": 5
+ },
+ "FD002|CONFIT|cmapss": {
+  "window_cov": 0.9027884615384616,
+  "window_width": 35.943559675854985,
+  "engine_cov": 0.9055576923076923,
+  "engine_width": 36.76959598539642,
+  "runs": 5
+ },
+ "FD002|T1-TSK|uniform": {
+  "window_cov": 0.9012884615384618,
+  "window_width": 42.9632815373849,
+  "engine_cov": 0.9091538461538462,
+  "engine_width": 44.08889935115549,
+  "runs": 5
+ },
+ "FD002|T1-TSK|late": {
+  "window_cov": 0.9335961538461538,
+  "window_width": 45.350604124465214,
+  "engine_cov": 0.9385192307692307,
+  "engine_width": 46.55707799477929,
+  "runs": 5
+ },
+ "FD002|T1-TSK|early": {
+  "window_cov": 0.8967884615384616,
+  "window_width": 38.568801906251565,
+  "engine_cov": 0.9044423076923078,
+  "engine_width": 39.54346844023523,
+  "runs": 5
+ },
+ "FD002|T1-TSK|cmapss": {
+  "window_cov": 0.9244423076923078,
+  "window_width": 42.48091068021266,
+  "engine_cov": 0.9303461538461539,
+  "engine_width": 43.58170788041559,
+  "runs": 5
+ },
+ "FD002|Ens-MLP|uniform": {
+  "window_cov": 0.8946538461538462,
+  "window_width": 43.3044946593432,
+  "engine_cov": 0.9042884615384615,
+  "engine_width": 44.552483326230224,
+  "runs": 5
+ },
+ "FD002|Ens-MLP|late": {
+  "window_cov": 0.9328269230769232,
+  "window_width": 45.632251243072375,
+  "engine_cov": 0.9380384615384617,
+  "engine_width": 46.97515570308551,
+  "runs": 5
+ },
+ "FD002|Ens-MLP|early": {
+  "window_cov": 0.8957307692307694,
+  "window_width": 38.6643370282498,
+  "engine_cov": 0.9056153846153847,
+  "engine_width": 39.729504750368214,
+  "runs": 5
+ },
+ "FD002|Ens-MLP|cmapss": {
+  "window_cov": 0.9175769230769232,
+  "window_width": 42.93481454671035,
+  "engine_cov": 0.9269423076923078,
+  "engine_width": 44.151946568302506,
+  "runs": 5
+ },
+ "FD003|CONFIT|uniform": {
+  "window_cov": 0.924,
+  "window_width": 26.810036778708643,
+  "engine_cov": 0.9319500000000002,
+  "engine_width": 27.47411079446951,
+  "runs": 5
+ },
+ "FD003|CONFIT|late": {
+  "window_cov": 0.9207000000000001,
+  "window_width": 28.02609181721811,
+  "engine_cov": 0.9185000000000002,
+  "engine_width": 27.633774538195304,
+  "runs": 5
+ },
+ "FD003|CONFIT|early": {
+  "window_cov": 0.9447500000000002,
+  "window_width": 21.65999479743736,
+  "engine_cov": 0.9562000000000002,
+  "engine_width": 23.214159846892382,
+  "runs": 5
+ },
+ "FD003|CONFIT|cmapss": {
+  "window_cov": 0.9109,
+  "window_width": 31.3262854577756,
+  "engine_cov": 0.9140500000000001,
+  "engine_width": 31.493701076604747,
+  "runs": 5
+ },
+ "FD003|T1-TSK|uniform": {
+  "window_cov": 0.9357000000000001,
+  "window_width": 31.423152508301285,
+  "engine_cov": 0.94305,
+  "engine_width": 33.19508984970525,
+  "runs": 5
+ },
+ "FD003|T1-TSK|late": {
+  "window_cov": 0.9496500000000001,
+  "window_width": 35.475857967379696,
+  "engine_cov": 0.95595,
+  "engine_width": 37.48294795360863,
+  "runs": 5
+ },
+ "FD003|T1-TSK|early": {
+  "window_cov": 0.9387000000000001,
+  "window_width": 26.423569393205646,
+  "engine_cov": 0.9460500000000002,
+  "engine_width": 27.898304808473586,
+  "runs": 5
+ },
+ "FD003|T1-TSK|cmapss": {
+  "window_cov": 0.9289,
+  "window_width": 34.942281335747246,
+  "engine_cov": 0.9374,
+  "engine_width": 36.954683050835136,
+  "runs": 5
+ },
+ "FD003|Ens-MLP|uniform": {
+  "window_cov": 0.9357000000000001,
+  "window_width": 33.017328664036405,
+  "engine_cov": 0.94425,
+  "engine_width": 34.65242169063724,
+  "runs": 5
+ },
+ "FD003|Ens-MLP|late": {
+  "window_cov": 0.9491000000000002,
+  "window_width": 37.68559315086907,
+  "engine_cov": 0.9570500000000001,
+  "engine_width": 39.586786150477224,
+  "runs": 5
+ },
+ "FD003|Ens-MLP|early": {
+  "window_cov": 0.94205,
+  "window_width": 27.478059022420354,
+  "engine_cov": 0.9484999999999999,
+  "engine_width": 28.792338359216775,
+  "runs": 5
+ },
+ "FD003|Ens-MLP|cmapss": {
+  "window_cov": 0.9252000000000002,
+  "window_width": 37.28676814170899,
+  "engine_cov": 0.9336000000000002,
+  "engine_width": 39.17931502772065,
+  "runs": 5
+ },
+ "FD004|CONFIT|uniform": {
+  "window_cov": 0.8832291666666666,
+  "window_width": 33.61042489674047,
+  "engine_cov": 0.9003541666666667,
+  "engine_width": 35.02388915799596,
+  "runs": 5
+ },
+ "FD004|CONFIT|late": {
+  "window_cov": 0.8975416666666666,
+  "window_width": 38.09594005425579,
+  "engine_cov": 0.9071875000000003,
+  "engine_width": 38.23647455786219,
+  "runs": 5
+ },
+ "FD004|CONFIT|early": {
+  "window_cov": 0.8953958333333333,
+  "window_width": 25.292739884027988,
+  "engine_cov": 0.9163541666666666,
+  "engine_width": 27.711808733301233,
+  "runs": 5
+ },
+ "FD004|CONFIT|cmapss": {
+  "window_cov": 0.9016666666666667,
+  "window_width": 34.073523936391226,
+  "engine_cov": 0.920625,
+  "engine_width": 35.35336732314855,
+  "runs": 5
+ },
+ "FD004|T1-TSK|uniform": {
+  "window_cov": 0.8880416666666665,
+  "window_width": 37.23301110914569,
+  "engine_cov": 0.9026041666666668,
+  "engine_width": 39.51483381115617,
+  "runs": 5
+ },
+ "FD004|T1-TSK|late": {
+  "window_cov": 0.9140416666666666,
+  "window_width": 40.88581610282776,
+  "engine_cov": 0.9265208333333333,
+  "engine_width": 43.4185203032545,
+  "runs": 5
+ },
+ "FD004|T1-TSK|early": {
+  "window_cov": 0.8976041666666668,
+  "window_width": 32.297188687021524,
+  "engine_cov": 0.9104375000000001,
+  "engine_width": 34.23005572129786,
+  "runs": 5
+ },
+ "FD004|T1-TSK|cmapss": {
+  "window_cov": 0.9219166666666666,
+  "window_width": 37.82540301418018,
+  "engine_cov": 0.9331041666666666,
+  "engine_width": 40.114058872458465,
+  "runs": 5
+ },
+ "FD004|Ens-MLP|uniform": {
+  "window_cov": 0.8844791666666666,
+  "window_width": 40.04373166017564,
+  "engine_cov": 0.9009583333333335,
+  "engine_width": 42.445121218057466,
+  "runs": 5
+ },
+ "FD004|Ens-MLP|late": {
+  "window_cov": 0.9085416666666667,
+  "window_width": 45.908088120772696,
+  "engine_cov": 0.9217083333333334,
+  "engine_width": 48.71170148619027,
+  "runs": 5
+ },
+ "FD004|Ens-MLP|early": {
+  "window_cov": 0.8973333333333333,
+  "window_width": 32.770288185641064,
+  "engine_cov": 0.9106875000000001,
+  "engine_width": 34.68966532891936,
+  "runs": 5
+ },
+ "FD004|Ens-MLP|cmapss": {
+  "window_cov": 0.9135416666666666,
+  "window_width": 40.7807099412647,
+  "engine_cov": 0.9278958333333334,
+  "engine_width": 43.19808352248309,
+  "runs": 5
+ }
+}
